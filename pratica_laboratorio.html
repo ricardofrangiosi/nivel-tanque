@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prática de Laboratório – Monitor de Nível com Arduino</title>
+    <style>
+        /* ── SCREEN STYLES ─────────────────────────────────────────── */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --primary: #1a56a0;
+            --primary-light: #e8f0fb;
+            --accent: #e05c00;
+            --green: #1a7a35;
+            --yellow: #8a6c00;
+            --red: #c0392b;
+            --border: #c8d5e8;
+            --text: #1a1f2e;
+            --muted: #5a6478;
+            --surface: #f4f7fc;
+            --mono: 'Share Tech Mono', 'Courier New', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', Arial, sans-serif;
+            font-size: 11pt;
+            color: var(--text);
+            background: #f0f3f8;
+            line-height: 1.65;
+        }
+
+        /* ── COVER PAGE ─────────────────────────────────────────────── */
+        .cover {
+            background: linear-gradient(150deg, #0d2c5e 0%, #1a56a0 60%, #2471c8 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 40px;
+            text-align: center;
+            position: relative;
+            page-break-after: always;
+        }
+
+        .cover::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .cover-logo {
+            font-size: 13pt;
+            font-weight: 300;
+            letter-spacing: .25em;
+            text-transform: uppercase;
+            opacity: .75;
+            margin-bottom: 48px;
+        }
+
+        .cover-label {
+            background: rgba(255, 255, 255, .15);
+            border: 1px solid rgba(255, 255, 255, .3);
+            display: inline-block;
+            padding: 5px 18px;
+            border-radius: 20px;
+            font-size: 10pt;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .cover h1 {
+            font-size: 28pt;
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 16px;
+            max-width: 700px;
+        }
+
+        .cover h2 {
+            font-size: 14pt;
+            font-weight: 300;
+            opacity: .85;
+            margin-bottom: 48px;
+            max-width: 580px;
+        }
+
+        .cover-chips {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 60px;
+        }
+
+        .chip {
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .25);
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 9.5pt;
+            font-weight: 500;
+        }
+
+        .cover-meta {
+            font-size: 10pt;
+            opacity: .6;
+        }
+
+        .cover-meta span {
+            margin: 0 12px;
+        }
+
+        /* ── PAGE WRAPPER ────────────────────────────────────────────── */
+        .page {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 48px 56px;
+        }
+
+        /* ── SECTION HEADER ──────────────────────────────────────────── */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 36px 0 16px;
+            padding-bottom: 10px;
+            border-bottom: 2.5px solid var(--primary);
+        }
+
+        .section-num {
+            background: var(--primary);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12pt;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .section-header h2 {
+            font-size: 14pt;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* ── BOXES ───────────────────────────────────────────────────── */
+        .box {
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin: 14px 0;
+        }
+
+        .box-blue {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+        }
+
+        .box-orange {
+            background: #fff3e8;
+            border-left: 4px solid var(--accent);
+        }
+
+        .box-red {
+            background: #fdf0ef;
+            border-left: 4px solid var(--red);
+        }
+
+        .box-green {
+            background: #edf7f0;
+            border-left: 4px solid var(--green);
+        }
+
+        .box-gray {
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+
+        .box h3 {
+            font-size: 10pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 6px;
+        }
+
+        .box-blue h3 {
+            color: var(--primary);
+        }
+
+        .box-orange h3 {
+            color: var(--accent);
+        }
+
+        .box-red h3 {
+            color: var(--red);
+        }
+
+        .box-green h3 {
+            color: var(--green);
+        }
+
+        /* ── TABLES ──────────────────────────────────────────────────── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0;
+            font-size: 10pt;
+        }
+
+        th {
+            background: var(--primary);
+            color: #fff;
+            padding: 8px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 9.5pt;
+        }
+
+        td {
+            padding: 7px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:nth-child(even) td {
+            background: var(--surface);
+        }
+
+        /* ── CODE ────────────────────────────────────────────────────── */
+        pre,
+        code {
+            font-family: var(--mono);
+            font-size: 9pt;
+        }
+
+        pre {
+            background: #1e2535;
+            color: #cdd9e5;
+            border-radius: 8px;
+            padding: 18px 20px;
+            margin: 14px 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.7;
+        }
+
+        .kw {
+            color: #79b8ff;
+        }
+
+        /* keywords */
+        .cm {
+            color: #6a737d;
+        }
+
+        /* comments */
+        .str {
+            color: #9ecbff;
+        }
+
+        /* strings/values */
+        .fn {
+            color: #b392f0;
+        }
+
+        /* functions */
+        .nm {
+            color: #f8e3ad;
+        }
+
+        /* numbers/constants */
+
+        code {
+            background: #eef2f8;
+            color: var(--primary);
+            padding: 1px 5px;
+            border-radius: 3px;
+        }
+
+        /* ── STEP LIST ───────────────────────────────────────────────── */
+        ol.steps {
+            padding-left: 0;
+            list-style: none;
+            counter-reset: step-cnt;
+        }
+
+        ol.steps li {
+            counter-increment: step-cnt;
+            display: flex;
+            gap: 14px;
+            margin-bottom: 12px;
+            align-items: flex-start;
+        }
+
+        ol.steps li::before {
+            content: counter(step-cnt);
+            background: var(--accent);
+            color: #fff;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10pt;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        ul.bullets {
+            padding-left: 1.4rem;
+        }
+
+        ul.bullets li {
+            margin-bottom: 5px;
+        }
+
+        /* ── FILL FIELDS ─────────────────────────────────────────────── */
+        .fill {
+            display: inline-block;
+            border-bottom: 1.5px solid #888;
+            min-width: 180px;
+            height: 1.4em;
+            margin: 0 4px;
+            vertical-align: bottom;
+        }
+
+        .fill-sm {
+            min-width: 80px;
+        }
+
+        .fill-lg {
+            min-width: 280px;
+        }
+
+        .answer-box {
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            min-height: 80px;
+            margin: 10px 0;
+            padding: 8px;
+        }
+
+        .answer-box.lg {
+            min-height: 130px;
+        }
+
+        /* ── STATUS PILLS ────────────────────────────────────────────── */
+        .pill {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 9pt;
+            font-weight: 700;
+            letter-spacing: .05em;
+        }
+
+        .pill-green {
+            background: #d4f0dc;
+            color: var(--green);
+        }
+
+        .pill-yellow {
+            background: #fef8d0;
+            color: var(--yellow);
+        }
+
+        .pill-red {
+            background: #fde8e6;
+            color: var(--red);
+        }
+
+        .pill-gray {
+            background: #e8ecf2;
+            color: var(--muted);
+        }
+
+        /* ── LED ICONS ───────────────────────────────────────────────── */
+        .led-circle {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(0, 0, 0, .15);
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        .led-g {
+            background: #39d353;
+            box-shadow: 0 0 5px #39d35380;
+        }
+
+        .led-y {
+            background: #f0e030;
+            box-shadow: 0 0 5px #f0e03080;
+        }
+
+        .led-r {
+            background: #f85149;
+            box-shadow: 0 0 5px #f8514980;
+        }
+
+        .led-off {
+            background: #ccc;
+        }
+
+        /* ── DIVIDER ─────────────────────────────────────────────────── */
+        hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 28px 0;
+        }
+
+        p {
+            margin-bottom: 8px;
+        }
+
+        /* ── PRINT STYLES ────────────────────────────────────────────── */
+        @media print {
+            @page {
+                size: A4;
+                margin: 20mm 18mm 22mm;
+            }
+
+            body {
+                background: #fff;
+                font-size: 10.5pt;
+            }
+
+            .cover {
+                min-height: unset;
+                padding: 50mm 30mm;
+            }
+
+            .cover h1 {
+                font-size: 24pt;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .page {
+                padding: 0;
+                max-width: 100%;
+                box-shadow: none;
+            }
+
+            pre {
+                font-size: 8.5pt;
+            }
+
+            .section-header {
+                margin-top: 24px;
+            }
+
+            .page-break {
+                page-break-before: always;
+            }
+
+            .avoid-break {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!--  CAPA                                                      -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="cover">
+        <div class="cover-logo">Laboratório de Instrumentação &amp; Controle</div>
+        <div class="cover-label">Prática de Laboratório</div>
+        <h1>Sistema de Monitoramento de Nível com Arduino</h1>
+        <h2>Prototipagem e simulação no Tinkercad usando sensor ultrassônico HC-SR04</h2>
+        <div class="cover-chips">
+            <span class="chip">🔌 Arduino Uno</span>
+            <span class="chip">📡 HC-SR04</span>
+            <span class="chip">📟 LCD 16×2</span>
+            <span class="chip">🟢🟡🔴 LEDs de Sinalização</span>
+            <span class="chip">🌐 Tinkercad Circuits</span>
+        </div>
+        <div class="cover-meta">
+            <span>Aluno(a): <span
+                    style="border-bottom:1px solid rgba(255,255,255,.5);display:inline-block;min-width:200px;">&nbsp;</span></span>
+            <span>Turma: <span
+                    style="border-bottom:1px solid rgba(255,255,255,.5);display:inline-block;min-width:80px;">&nbsp;</span></span>
+            <span>Data: <span
+                    style="border-bottom:1px solid rgba(255,255,255,.5);display:inline-block;min-width:100px;">&nbsp;</span></span>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!--  CONTEÚDO                                                  -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div class="page">
+
+        <!-- ── 1. OBJETIVOS ──────────────────────────────────────── -->
+        <div class="section-header">
+            <div class="section-num">1</div>
+            <h2>Objetivos</h2>
+        </div>
+        <p>Ao final desta prática, o aluno deverá ser capaz de:</p>
+        <ul class="bullets">
+            <li>Montar e programar um sistema de monitoramento de nível utilizando o Arduino Uno e o sensor ultrassônico
+                HC-SR04 no ambiente <strong>Tinkercad Circuits</strong>;</li>
+            <li>Implementar o cálculo de distância a partir da velocidade do som (340 m/s) e converter o valor em nível
+                percentual do tanque;</li>
+            <li>Controlar LEDs de sinalização seguindo os limiares definidos (LS e LSHH) de um sistema de
+                intertravamento;</li>
+            <li>Exibir as informações de processo em um display LCD 16×2;</li>
+            <li>Compreender as limitações de segurança do sensor ultrassônico em aplicações de intertravamento
+                industrial.</li>
+        </ul>
+
+        <!-- ── 2. FUNDAMENTOS TEÓRICOS ───────────────────────────── -->
+        <div class="section-header">
+            <div class="section-num">2</div>
+            <h2>Fundamentos Teóricos</h2>
+        </div>
+
+        <div class="box box-blue">
+            <h3>🔊 Sensor Ultrassônico HC-SR04</h3>
+            <p>O HC-SR04 emite um pulso de ultrassom de <strong>40 kHz</strong> pelo pino <code>TRIG</code> e mede o
+                tempo que o eco demora para retornar ao pino <code>ECHO</code>. A distância é calculada pela equação:
+            </p>
+        </div>
+
+        <p style="text-align:center;font-size:12pt;margin:16px 0;font-family:var(--mono);">
+            <strong>Distância (cm) = (tempo_eco_µs × 0,034) / 2</strong>
+        </p>
+        <p style="text-align:center;color:var(--muted);font-size:10pt;">
+            onde 0,034 cm/µs é a velocidade do som (340 m/s) e o fator 2 desconta a ida e a volta do pulso.
+        </p>
+
+        <div class="box box-blue" style="margin-top:14px;">
+            <h3>📏 Cálculo de Nível</h3>
+            <p>Como o sensor é instalado no <strong>topo</strong> do tanque apontando para baixo, o nível real de
+                líquido é o complemento da distância medida:</p>
+            <p style="font-family:var(--mono);text-align:center;margin:8px 0;font-size:11pt;"><strong>Nível (cm) = 200
+                    cm − Distância_lida (cm)</strong></p>
+            <p style="font-family:var(--mono);text-align:center;font-size:11pt;"><strong>Nível (%) = (Nível_cm / 200) ×
+                    100</strong></p>
+        </div>
+
+        <div class="box box-orange avoid-break" style="margin-top:14px;">
+            <h3>⚠️ Limiares de Sinalização (Instrumentação Industrial)</h3>
+            <table style="margin:0;font-size:9.5pt;">
+                <thead>
+                    <tr>
+                        <th>TAG</th>
+                        <th>Threshold</th>
+                        <th>Ação</th>
+                        <th>LED</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Normal</strong></td>
+                        <td>20% ≤ nível ≤ 80%</td>
+                        <td>Operação normal</td>
+                        <td><span class="led-circle led-g"></span><span class="pill pill-green">VERDE ON</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>LS</strong> (Alarme)</td>
+                        <td>nível &gt; 80%</td>
+                        <td>Alarme de nível alto — operador deve intervir</td>
+                        <td><span class="led-circle led-y"></span><span class="pill pill-yellow">AMARELO ON</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>LSHH</strong> (Intertravamento)</td>
+                        <td>nível &gt; 95%</td>
+                        <td>Intertravamento de segurança — parada de emergência</td>
+                        <td><span class="led-circle led-r"></span><span class="pill pill-red">VERMELHO ON</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Crítico Baixo</strong></td>
+                        <td>nível &lt; 20%</td>
+                        <td>Tanque vazio / sensor sem sinal adequado</td>
+                        <td><span class="led-circle led-off"></span><span class="pill pill-gray">TODOS OFF</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ── 3. MATERIAIS ──────────────────────────────────────── -->
+        <div class="section-header page-break">
+            <div class="section-num">3</div>
+            <h2>Materiais Necessários</h2>
+        </div>
+
+        <div class="box box-gray">
+            <table style="margin:0;">
+                <thead>
+                    <tr>
+                        <th>Qtd.</th>
+                        <th>Componente</th>
+                        <th>Especificação / Observação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>01</td>
+                        <td>Arduino Uno</td>
+                        <td>Microcontrolador ATmega328P</td>
+                    </tr>
+                    <tr>
+                        <td>01</td>
+                        <td>Sensor HC-SR04</td>
+                        <td>Ultrassônico — alcance 2 cm a 400 cm</td>
+                    </tr>
+                    <tr>
+                        <td>01</td>
+                        <td>Display LCD 16×2</td>
+                        <td>Interface paralela 4 bits + backlight</td>
+                    </tr>
+                    <tr>
+                        <td>01</td>
+                        <td>LED Verde (5 mm)</td>
+                        <td>Com resistor de 220 Ω em série</td>
+                    </tr>
+                    <tr>
+                        <td>01</td>
+                        <td>LED Amarelo (5 mm)</td>
+                        <td>Com resistor de 220 Ω em série</td>
+                    </tr>
+                    <tr>
+                        <td>01</td>
+                        <td>LED Vermelho (5 mm)</td>
+                        <td>Com resistor de 220 Ω em série</td>
+                    </tr>
+                    <tr>
+                        <td>03</td>
+                        <td>Resistor 220 Ω</td>
+                        <td>Para proteção dos LEDs</td>
+                    </tr>
+                    <tr>
+                        <td>01</td>
+                        <td>Protoboard 830 pinos</td>
+                        <td>Para montagem</td>
+                    </tr>
+                    <tr>
+                        <td>—</td>
+                        <td>Fios jumper</td>
+                        <td>Macho-macho, diversas cores</td>
+                    </tr>
+                    <tr>
+                        <td>—</td>
+                        <td>PC com browser</td>
+                        <td>Acesso ao Tinkercad Circuits (tinkercad.com)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ── 4. DIAGRAMA DE LIGAÇÕES ───────────────────────────── -->
+        <div class="section-header">
+            <div class="section-num">4</div>
+            <h2>Diagrama de Ligações (Pinagem)</h2>
+        </div>
+
+        <div class="box box-gray avoid-break">
+            <h3>⚡ HC-SR04 → Arduino</h3>
+            <table style="margin:0;">
+                <thead>
+                    <tr>
+                        <th>Pino HC-SR04</th>
+                        <th>Pino Arduino</th>
+                        <th>Função</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>VCC</code></td>
+                        <td>5V</td>
+                        <td>Alimentação</td>
+                    </tr>
+                    <tr>
+                        <td><code>GND</code></td>
+                        <td>GND</td>
+                        <td>Terra</td>
+                    </tr>
+                    <tr>
+                        <td><code>TRIG</code></td>
+                        <td>Pino 9</td>
+                        <td>Disparo do pulso</td>
+                    </tr>
+                    <tr>
+                        <td><code>ECHO</code></td>
+                        <td>Pino 10</td>
+                        <td>Recepção do eco</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="box box-gray avoid-break" style="margin-top:10px;">
+            <h3>📟 LCD 16×2 → Arduino (modo 4 bits)</h3>
+            <table style="margin:0;">
+                <thead>
+                    <tr>
+                        <th>Pino LCD</th>
+                        <th>Pino Arduino</th>
+                        <th>Função</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>VSS (1)</td>
+                        <td>GND</td>
+                        <td>Terra</td>
+                    </tr>
+                    <tr>
+                        <td>VDD (2)</td>
+                        <td>5V</td>
+                        <td>Alimentação</td>
+                    </tr>
+                    <tr>
+                        <td>VO (3)</td>
+                        <td>GND (ou potenciômetro)</td>
+                        <td>Contraste</td>
+                    </tr>
+                    <tr>
+                        <td>RS (4)</td>
+                        <td>Pino 12</td>
+                        <td>Register Select</td>
+                    </tr>
+                    <tr>
+                        <td>R/W (5)</td>
+                        <td>GND</td>
+                        <td>Modo escrita (fixo)</td>
+                    </tr>
+                    <tr>
+                        <td>E (6)</td>
+                        <td>Pino 11</td>
+                        <td>Enable</td>
+                    </tr>
+                    <tr>
+                        <td>D4 (11)</td>
+                        <td>Pino 5</td>
+                        <td>Dado 4</td>
+                    </tr>
+                    <tr>
+                        <td>D5 (12)</td>
+                        <td>Pino 4</td>
+                        <td>Dado 5</td>
+                    </tr>
+                    <tr>
+                        <td>D6 (13)</td>
+                        <td>Pino 3</td>
+                        <td>Dado 6</td>
+                    </tr>
+                    <tr>
+                        <td>D7 (14)</td>
+                        <td>Pino 2</td>
+                        <td>Dado 7</td>
+                    </tr>
+                    <tr>
+                        <td>A (15)</td>
+                        <td>5V</td>
+                        <td>Backlight (+)</td>
+                    </tr>
+                    <tr>
+                        <td>K (16)</td>
+                        <td>GND</td>
+                        <td>Backlight (−)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="box box-gray avoid-break" style="margin-top:10px;">
+            <h3>💡 LEDs → Arduino (com resistor 220 Ω em série)</h3>
+            <table style="margin:0;">
+                <thead>
+                    <tr>
+                        <th>LED</th>
+                        <th>Pino Arduino</th>
+                        <th>Limiar de ativação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="led-circle led-g"></span> Verde</td>
+                        <td>Pino 6</td>
+                        <td>Nível entre 20% e 80%</td>
+                    </tr>
+                    <tr>
+                        <td><span class="led-circle led-y"></span> Amarelo</td>
+                        <td>Pino 7</td>
+                        <td>Nível acima de 80% (LS)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="led-circle led-r"></span> Vermelho</td>
+                        <td>Pino 8</td>
+                        <td>Nível acima de 95% (LSHH)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ── 5. PROCEDIMENTO ───────────────────────────────────── -->
+        <div class="section-header page-break">
+            <div class="section-num">5</div>
+            <h2>Procedimento Experimental (Tinkercad)</h2>
+        </div>
+
+        <div class="box box-orange">
+            <h3>📌 Antes de começar</h3>
+            <p>Acesse <strong>tinkercad.com</strong>, faça login e clique em <strong>Circuits → Create new
+                    Circuit</strong>. Certifique-se de que sua sessão está salva automaticamente.</p>
+        </div>
+
+        <h3 style="margin:16px 0 10px;color:var(--primary);">5.1 — Montagem do Circuito</h3>
+        <ol class="steps">
+            <li>Adicione um <strong>Arduino Uno</strong> à área de trabalho.</li>
+            <li>Adicione um <strong>Ultrasonic Distance Sensor (HC-SR04)</strong> e conecte os pinos conforme a tabela
+                da Seção 4.</li>
+            <li>Adicione um <strong>LCD 16×2</strong> e conecte todos os pinos conforme a tabela. No Tinkercad, ligue o
+                pino VO ao GND diretamente para contraste máximo.</li>
+            <li>Adicione <strong>3 LEDs</strong> (verde, amarelo e vermelho) e <strong>3 resistores de 220 Ω</strong>.
+                Conecte cada resistor em série com o anodo (+) do LED. Ligue os catodos (−) ao GND.</li>
+            <li>Conecte os anodos dos LEDs (via resistor) aos pinos 6, 7 e 8 do Arduino.</li>
+            <li>Revise todas as conexões com base na Seção 4 antes de continuar.</li>
+        </ol>
+
+        <h3 style="margin:16px 0 10px;color:var(--primary);">5.2 — Inserção do Código</h3>
+        <ol class="steps">
+            <li>Clique em <strong>Code → Text</strong> para abrir o editor de código.</li>
+            <li>Apague o conteúdo padrão e cole o código completo abaixo.</li>
+            <li>Verifique se não há erros de sintaxe na barra inferior.</li>
+        </ol>
+
+        <!-- ── CÓDIGO ─────────────────────────────────────────────── -->
+        <div class="avoid-break">
+            <pre><span class="cm">/*
+ * SISTEMA DE MONITORAMENTO DE NÍVEL DE TANQUE
+ * Prática de Laboratório – Arduino + HC-SR04 + LCD 16x2 + LEDs
+ * Tanque: 200 cm | Velocidade do som: 340 m/s (0,034 cm/µs)
+ */</span>
+
+<span class="kw">#include</span> <span class="str">&lt;LiquidCrystal.h&gt;</span>
+
+<span class="cm">// ── Pinagem ──────────────────────────────────────────────────</span>
+<span class="kw">const int</span> TRIG_PIN   = <span class="nm">9</span>;
+<span class="kw">const int</span> ECHO_PIN   = <span class="nm">10</span>;
+<span class="kw">const int</span> LED_VERDE  = <span class="nm">6</span>;
+<span class="kw">const int</span> LED_AMAR   = <span class="nm">7</span>;
+<span class="kw">const int</span> LED_VERM   = <span class="nm">8</span>;
+
+<span class="cm">// LCD: RS=12, Enable=11, D4=5, D5=4, D6=3, D7=2</span>
+<span class="fn">LiquidCrystal</span> lcd(<span class="nm">12</span>, <span class="nm">11</span>, <span class="nm">5</span>, <span class="nm">4</span>, <span class="nm">3</span>, <span class="nm">2</span>);
+
+<span class="cm">// ── Constantes do processo ───────────────────────────────────</span>
+<span class="kw">const float</span> ALTURA_TANQUE = <span class="nm">200.0</span>;  <span class="cm">// cm</span>
+<span class="kw">const float</span> LIMIAR_BAIXO  = <span class="nm">20.0</span>;   <span class="cm">// % – abaixo: nível crítico</span>
+<span class="kw">const float</span> LIMIAR_LS     = <span class="nm">80.0</span>;   <span class="cm">// % – LS: alarme alto</span>
+<span class="kw">const float</span> LIMIAR_LSHH   = <span class="nm">95.0</span>;   <span class="cm">// % – LSHH: intertravamento</span>
+
+<span class="cm">// ── Setup ─────────────────────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  Serial.<span class="fn">begin</span>(<span class="nm">9600</span>);
+  <span class="fn">pinMode</span>(TRIG_PIN, OUTPUT);
+  <span class="fn">pinMode</span>(ECHO_PIN, INPUT);
+  <span class="fn">pinMode</span>(LED_VERDE, OUTPUT);
+  <span class="fn">pinMode</span>(LED_AMAR,  OUTPUT);
+  <span class="fn">pinMode</span>(LED_VERM,  OUTPUT);
+  lcd.<span class="fn">begin</span>(<span class="nm">16</span>, <span class="nm">2</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Monit. Nivel    "</span>);
+  lcd.<span class="fn">setCursor</span>(<span class="nm">0</span>, <span class="nm">1</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Iniciando...    "</span>);
+  <span class="fn">delay</span>(<span class="nm">2000</span>);
+  lcd.<span class="fn">clear</span>();
+}
+
+<span class="cm">// ── Medir distância (cm) ─────────────────────────────────────</span>
+<span class="kw">float</span> <span class="fn">medirDistancia</span>() {
+  <span class="fn">digitalWrite</span>(TRIG_PIN, LOW);
+  <span class="fn">delayMicroseconds</span>(<span class="nm">2</span>);
+  <span class="fn">digitalWrite</span>(TRIG_PIN, HIGH);
+  <span class="fn">delayMicroseconds</span>(<span class="nm">10</span>);
+  <span class="fn">digitalWrite</span>(TRIG_PIN, LOW);
+
+  <span class="kw">long</span> duracao = <span class="fn">pulseIn</span>(ECHO_PIN, HIGH, <span class="nm">30000</span>);
+  <span class="kw">if</span> (duracao == <span class="nm">0</span>) <span class="kw">return</span> <span class="nm">-1</span>;  <span class="cm">// timeout → erro</span>
+  <span class="kw">return</span> (duracao * <span class="nm">0.034</span>) / <span class="nm">2.0</span>;
+}
+
+<span class="cm">// ── Desliga todos os LEDs ─────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">desligarLEDs</span>() {
+  <span class="fn">digitalWrite</span>(LED_VERDE, LOW);
+  <span class="fn">digitalWrite</span>(LED_AMAR,  LOW);
+  <span class="fn">digitalWrite</span>(LED_VERM,  LOW);
+}
+
+<span class="cm">// ── Loop principal ────────────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="kw">float</span> distancia = <span class="fn">medirDistancia</span>();
+
+  <span class="kw">if</span> (distancia &lt; <span class="nm">0</span> || distancia &gt; ALTURA_TANQUE) {
+    lcd.<span class="fn">setCursor</span>(<span class="nm">0</span>, <span class="nm">0</span>); lcd.<span class="fn">print</span>(<span class="str">"SENSOR ERRO!    "</span>);
+    lcd.<span class="fn">setCursor</span>(<span class="nm">0</span>, <span class="nm">1</span>); lcd.<span class="fn">print</span>(<span class="str">"Verifique cabo  "</span>);
+    <span class="fn">desligarLEDs</span>();
+    <span class="fn">delay</span>(<span class="nm">1000</span>);
+    <span class="kw">return</span>;
+  }
+
+  <span class="kw">float</span> nivel_cm  = <span class="fn">constrain</span>(ALTURA_TANQUE - distancia, <span class="nm">0</span>, ALTURA_TANQUE);
+  <span class="kw">float</span> nivel_pct = (nivel_cm / ALTURA_TANQUE) * <span class="nm">100.0</span>;
+
+  <span class="cm">// ── Lógica dos LEDs ────────────────────────────────────────</span>
+  <span class="fn">desligarLEDs</span>();
+  <span class="kw">if</span>      (nivel_pct &gt; LIMIAR_LSHH)           <span class="fn">digitalWrite</span>(LED_VERM,  HIGH);
+  <span class="kw">else if</span> (nivel_pct &gt; LIMIAR_LS)             <span class="fn">digitalWrite</span>(LED_AMAR,  HIGH);
+  <span class="kw">else if</span> (nivel_pct &gt;= LIMIAR_BAIXO)         <span class="fn">digitalWrite</span>(LED_VERDE, HIGH);
+
+  <span class="cm">// ── Status textual para LCD ────────────────────────────────</span>
+  String status;
+  <span class="kw">if</span>      (nivel_pct &gt; LIMIAR_LSHH)  status = <span class="str">"LSHH "</span>;
+  <span class="kw">else if</span> (nivel_pct &gt; LIMIAR_LS)    status = <span class="str">"ALARM"</span>;
+  <span class="kw">else if</span> (nivel_pct &gt;= LIMIAR_BAIXO) status = <span class="str">"OK   "</span>;
+  <span class="kw">else</span>                                status = <span class="str">"BAIXO"</span>;
+
+  <span class="cm">// ── Atualiza LCD ───────────────────────────────────────────</span>
+  lcd.<span class="fn">setCursor</span>(<span class="nm">0</span>, <span class="nm">0</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Nivel:"</span>); lcd.<span class="fn">print</span>(nivel_cm, <span class="nm">1</span>); lcd.<span class="fn">print</span>(<span class="str">"cm  "</span>);
+  lcd.<span class="fn">setCursor</span>(<span class="nm">0</span>, <span class="nm">1</span>);
+  lcd.<span class="fn">print</span>(<span class="str">"Pct:"</span>); lcd.<span class="fn">print</span>(nivel_pct, <span class="nm">1</span>); lcd.<span class="fn">print</span>(<span class="str">"% "</span>); lcd.<span class="fn">print</span>(status);
+
+  <span class="fn">delay</span>(<span class="nm">500</span>);
+}</pre>
+        </div>
+
+        <h3 style="margin:16px 0 10px;color:var(--primary);">5.3 — Execução e Teste</h3>
+        <ol class="steps">
+            <li>Clique em <strong>Start Simulation</strong> (botão verde no canto superior direito).</li>
+            <li>Aguarde o LCD exibir <em>"Monit. Nivel"</em> na linha 0 e <em>"Iniciando..."</em> na linha 1 por 2
+                segundos.</li>
+            <li>Clique sobre o sensor HC-SR04 para abrir o painel de controle. Um slider aparecerá para simular a
+                distância lida.</li>
+            <li>Mova o slider para diferentes valores e observe a resposta dos LEDs, do LCD e do Serial Monitor.</li>
+            <li>Abra o <strong>Serial Monitor</strong> (ícone &gt;_) para visualizar os logs de debug.</li>
+            <li>Preencha a Tabela de Resultados na Seção 6.</li>
+            <li>Clique em <strong>Stop Simulation</strong> ao finalizar.</li>
+        </ol>
+
+        <!-- ── 6. RESULTADOS ─────────────────────────────────────── -->
+        <div class="section-header page-break">
+            <div class="section-num">6</div>
+            <h2>Registro de Resultados</h2>
+        </div>
+
+        <p>Para cada valor de distância abaixo, ajuste o slider do HC-SR04 no Tinkercad, observe o comportamento do
+            sistema e preencha as colunas em branco.</p>
+
+        <div class="avoid-break">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Distância lida (cm)</th>
+                        <th>Nível real (cm)</th>
+                        <th>Nível (%)</th>
+                        <th>LED aceso</th>
+                        <th>LCD – Linha 0</th>
+                        <th>LCD – Linha 1</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>200</strong></td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>160</strong></td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>100</strong></td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>40</strong></td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>30</strong></td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>9</strong></td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td><strong>0</strong></td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td colspan="7" style="font-style:italic;color:var(--muted);font-size:9pt;">Teste livre (escolha
+                            um valor):</td>
+                    </tr>
+                    <tr>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill">&nbsp;</td>
+                        <td class="fill-sm">&nbsp;</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="box box-blue avoid-break" style="margin-top:14px;">
+            <h3>❓ Questão de Análise — Threshold Exato</h3>
+            <p>Qual valor de distância (em cm) aciona <strong>exatamente</strong> o LED Amarelo (transição LS)? E o
+                Vermelho (LSHH)? Justifique usando as fórmulas das Seções 2:</p>
+            <p><strong>Limiar LS (80%):</strong> distância = <span class="fill">&nbsp;</span> cm &nbsp;|&nbsp; cálculo:
+                <span class="fill-lg">&nbsp;</span></p>
+            <p style="margin-top:8px;"><strong>Limiar LSHH (95%):</strong> distância = <span class="fill">&nbsp;</span>
+                cm &nbsp;|&nbsp; cálculo: <span class="fill-lg">&nbsp;</span></p>
+        </div>
+
+        <!-- ── 7. REFLEXÃO MAKER ─────────────────────────────────── -->
+        <div class="section-header page-break">
+            <div class="section-num">7</div>
+            <h2>Reflexão Maker — Questão de Segurança</h2>
+        </div>
+
+        <div class="box box-red avoid-break">
+            <h3>⚠️ Questão Principal</h3>
+            <p style="font-size:11.5pt;font-weight:500;line-height:1.7;">
+                Em uma instalação real de processo industrial, por que <strong>não devemos confiar exclusivamente no
+                    sensor ultrassônico HC-SR04 para acionar o intertravamento de segurança (LSHH)</strong>?
+            </p>
+        </div>
+
+        <p style="margin-top:12px;">Analise os cenários abaixo e, para cada um, explique se o sistema falharia e por
+            quê:</p>
+
+        <table class="avoid-break">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Cenário de falha</th>
+                    <th>O sistema de intertravamento funcionaria? Explique.</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td>O cabo do pino <code>ECHO</code> se rompe durante a operação</td>
+                    <td>
+                        <div class="answer-box"></div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td>O tanque contém um líquido que gera vapores densos, bloqueando o feixe ultrassônico</td>
+                    <td>
+                        <div class="answer-box"></div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td>O Arduino trava (loop infinito por bug) antes de atingir o LSHH</td>
+                    <td>
+                        <div class="answer-box"></div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>4</td>
+                    <td>O sensor acumula condensação na superfície emissora</td>
+                    <td>
+                        <div class="answer-box"></div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="box box-orange avoid-break" style="margin-top:14px;">
+            <h3>💡 Com base nos cenários, responda:</h3>
+            <p>Que dispositivo(s) de segurança complementar(es) você recomendaria instalar em paralelo ao sensor
+                ultrassônico para garantir o intertravamento LSHH? Justifique a escolha citando pelo menos <strong>um
+                    requisito de norma de segurança funcional (ex.: IEC 61511 / SIL)</strong>.</p>
+            <div class="answer-box lg"></div>
+        </div>
+
+        <!-- ── 8. DESAFIO EXTRA ──────────────────────────────────── -->
+        <div class="section-header">
+            <div class="section-num">8</div>
+            <h2>Desafio Extra (Opcional — Nota Bônus)</h2>
+        </div>
+
+        <p>Para os alunos que concluírem a prática antes do tempo, implemente <strong>uma ou mais</strong> das melhorias
+            abaixo no código:</p>
+
+        <ul class="bullets">
+            <li><strong>Filtro de média:</strong> realize 5 leituras consecutivas do HC-SR04 e use a média aritmética
+                como valor definitivo da distância, reduzindo ruído.</li>
+            <li><strong>Histerese:</strong> implemente um deadband de ±2% ao redor dos thresholds para evitar oscilação
+                dos LEDs na fronteira dos limiares.</li>
+            <li><strong>Alarme sonoro:</strong> adicione um buzzer (pino 13) que bipa em diferentes frequências para LS
+                e LSHH.</li>
+            <li><strong>Barra de progresso no LCD:</strong> exiba caracteres personalizados formando uma barra gráfica
+                na linha do LCD proporcional ao nível.</li>
+        </ul>
+
+        <div class="box box-green" style="margin-top:14px;">
+            <h3>✅ Critério de avaliação do desafio</h3>
+            <p>O aluno deve demonstrar o funcionamento da melhoria no simulador e registrar uma captura de tela da tela
+                do Tinkercad, colada na linha abaixo, ou enviada como anexo no formulário da aula.</p>
+            <div class="answer-box lg"
+                style="border-style:dashed;text-align:center;color:var(--muted);padding-top:40px;">[cole a captura de
+                tela aqui]</div>
+        </div>
+
+        <!-- ── 9. CONCLUSÃO ──────────────────────────────────────── -->
+        <div class="section-header">
+            <div class="section-num">9</div>
+            <h2>Conclusão e Autoavaliação</h2>
+        </div>
+
+        <p>Em até <strong>8 linhas</strong>, descreva o que você aprendeu nesta prática, o que funcionou como esperado e
+            quais dificuldades encontrou:</p>
+        <div class="answer-box lg" style="min-height:160px;"></div>
+
+        <p style="margin-top:16px;">Avalie sua própria participação:</p>
+        <table style="width:auto;">
+            <thead>
+                <tr>
+                    <th>Critério</th>
+                    <th>Excelente</th>
+                    <th>Bom</th>
+                    <th>Regular</th>
+                    <th>Insatisfatório</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Montagem do circuito</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                </tr>
+                <tr>
+                    <td>Inserção e compreensão do código</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                </tr>
+                <tr>
+                    <td>Coleta dos resultados</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                </tr>
+                <tr>
+                    <td>Análise das questões de segurança</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                    <td>☐</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <hr>
+        <p style="font-size:9pt;color:var(--muted);text-align:center;">
+            Prática de Laboratório · Sistema de Monitoramento de Nível com Arduino &nbsp;|&nbsp;
+            Disponível também como simulador interativo em <code>index.html</code> (abrir no browser)
+        </p>
+
+    </div><!-- /.page -->
+
+    <!-- ── BOTÃO IMPRIMIR (não aparece no PDF) ─────────────────── -->
+    <div class="no-print" style="text-align:center;padding:30px;">
+        <button onclick="window.print()"
+            style="background:#1a56a0;color:#fff;border:none;padding:12px 36px;border-radius:8px;font-size:12pt;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:0 4px 16px rgba(26,86,160,.35);">
+            🖨️ Imprimir / Salvar como PDF
+        </button>
+        <p style="margin-top:10px;color:#666;font-size:10pt;">
+            Use <strong>Ctrl+P</strong> (ou Cmd+P) → destino: <em>Salvar como PDF</em> → Tamanho: A4
+        </p>
+    </div>
+
+</body>
+
+</html>

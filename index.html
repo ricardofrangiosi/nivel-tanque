@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador – Monitor de Nível Arduino</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --card:      #1c2333;
+    --border:    #30363d;
+    --text:      #e6edf3;
+    --muted:     #8b949e;
+    --green:     #39d353;
+    --yellow:    #f0e030;
+    --red:       #f85149;
+    --blue:      #58a6ff;
+    --accent:    #1f6feb;
+    --water:     rgba(58, 160, 255, 0.82);
+    --water-top: rgba(100, 200, 255, 0.92);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+    gap: 24px;
+  }
+
+  /* ── Header ─────────────────────────────────────── */
+  header {
+    text-align: center;
+    max-width: 860px;
+    width: 100%;
+  }
+  header .badge {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  header h1 {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 700;
+    background: linear-gradient(135deg, #58a6ff, #39d353);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  header p {
+    color: var(--muted);
+    font-size: .95rem;
+  }
+
+  /* ── Main grid ──────────────────────────────────── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    max-width: 980px;
+    width: 100%;
+  }
+  @media (max-width: 700px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── Cards ──────────────────────────────────────── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .card h2 {
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* ── Tank ───────────────────────────────────────── */
+  .tank-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .tank-wrap {
+    position: relative;
+    width: 120px;
+    height: 260px;
+  }
+  .tank-body {
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--border);
+    border-bottom: 4px solid var(--border);
+    border-radius: 6px 6px 4px 4px;
+    overflow: hidden;
+    background: #0a0f1a;
+  }
+  .tank-water {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to top, var(--water), var(--water-top));
+    transition: height .6s cubic-bezier(.4,0,.2,1),
+                background .4s;
+    border-radius: 0 0 3px 3px;
+  }
+  .tank-water::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -20%; right: -20%; height: 8px;
+    background: rgba(255,255,255,.18);
+    border-radius: 50%;
+    animation: ripple 2.4s ease-in-out infinite;
+  }
+  @keyframes ripple {
+    0%,100% { transform: scaleX(1) translateY(0); opacity:.4; }
+    50%      { transform: scaleX(1.05) translateY(-2px); opacity:.7; }
+  }
+  /* Escala lateral */
+  .tank-scale {
+    position: absolute;
+    right: -40px; top: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .tank-scale span {
+    font-size: 9px;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  /* Linhas de threshold */
+  .threshold-line {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    opacity: .55;
+  }
+  .thr-lshh  { background: var(--red);    bottom: 95%; }
+  .thr-ls    { background: var(--yellow); bottom: 80%; }
+  .thr-baixo { background: var(--green);  bottom: 20%; }
+
+  .tank-label {
+    font-size: .85rem;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* ── Slider ────────────────────────────────────── */
+  .sensor-card { grid-column: span 2; }
+  @media (max-width: 700px) { .sensor-card { grid-column: span 1; } }
+
+  .slider-section { margin-bottom: 20px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .slider-label span { font-size: .9rem; }
+  .slider-label strong {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.15rem;
+    color: var(--blue);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 8px rgba(88,166,255,.5);
+    transition: box-shadow .2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 16px rgba(88,166,255,.8);
+  }
+
+  /* ── LCD ───────────────────────────────────────── */
+  .lcd-display {
+    background: #1a2a1a;
+    border: 2px solid #2d4a1e;
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.05rem;
+    line-height: 2;
+    color: #a0ff80;
+    box-shadow: 0 0 20px rgba(60,180,40,.15), inset 0 0 30px rgba(0,0,0,.4);
+    letter-spacing: .06em;
+    white-space: pre;
+  }
+  .lcd-line { display: block; min-height: 1.5em; }
+
+  /* ── Stats ─────────────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .stat-box label {
+    display: block;
+    font-size: .72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 2px;
+  }
+  .stat-box .val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  /* ── LEDs ──────────────────────────────────────── */
+  .leds-section {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .led-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .led {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.1);
+    transition: box-shadow .3s, background .3s;
+  }
+  .led.green  { background: #1a2e1a; }
+  .led.yellow { background: #2e2a0a; }
+  .led.red    { background: #2e0a0a; }
+  .led.green.on  { background: var(--green);  box-shadow: 0 0 18px var(--green), 0 0 36px rgba(57,211,83,.4); }
+  .led.yellow.on { background: var(--yellow); box-shadow: 0 0 18px var(--yellow), 0 0 36px rgba(240,224,48,.4); }
+  .led.red.on    { background: var(--red);    box-shadow: 0 0 18px var(--red),    0 0 36px rgba(248,81,73,.4); }
+  .led-item span {
+    font-size: .72rem;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* ── Status badge ──────────────────────────────── */
+  #status-badge {
+    display: inline-block;
+    padding: 5px 16px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: .9rem;
+    letter-spacing: .08em;
+    transition: background .3s, color .3s, box-shadow .3s;
+    margin-bottom: 12px;
+  }
+  #status-badge.ok    { background: rgba(57,211,83,.15); color: var(--green); border: 1px solid var(--green); }
+  #status-badge.alarm { background: rgba(240,224,48,.12); color: var(--yellow); border: 1px solid var(--yellow); }
+  #status-badge.lshh  { background: rgba(248,81,73,.15); color: var(--red); border: 1px solid var(--red); box-shadow: 0 0 12px rgba(248,81,73,.3); }
+  #status-badge.seco  { background: rgba(139,148,158,.1); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ── Threshold table ───────────────────────────── */
+  .table-card { max-width: 980px; width: 100%; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+  }
+  table thead tr {
+    background: var(--surface);
+  }
+  table th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(48,54,61,.5);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: .85rem;
+  }
+  table tr:last-child td { border-bottom: none; }
+  table tr:hover { background: rgba(255,255,255,.025); }
+  .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* ── Reflexão Maker ─────────────────────────────── */
+  .reflexao-card { max-width: 980px; width: 100%; }
+  .reflexao-card h2 {
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .reflexao-card p {
+    color: #cdd9e5;
+    line-height: 1.75;
+    font-size: .93rem;
+    margin-bottom: 10px;
+  }
+  .reflexao-card ul {
+    padding-left: 1.5rem;
+    color: #cdd9e5;
+    line-height: 1.85;
+    font-size: .93rem;
+  }
+  .reflexao-card .highlight {
+    display: inline-block;
+    background: rgba(248,81,73,.12);
+    color: var(--red);
+    border-left: 3px solid var(--red);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin-top: 10px;
+    font-size: .9rem;
+    line-height: 1.6;
+  }
+
+  footer {
+    color: var(--muted);
+    font-size: .78rem;
+    text-align: center;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Tinkercad · Arduino Uno</div>
+  <h1>Simulador – Monitor de Nível de Tanque</h1>
+  <p>HC-SR04 | LCD 16×2 | LEDs Verde / Amarelo / Vermelho &nbsp;·&nbsp; Tanque: 200 cm</p>
+</header>
+
+<!-- ── Main Grid ──────────────────────────────────────────── -->
+<div class="main-grid">
+
+  <!-- Tanque -->
+  <div class="card tank-card">
+    <h2>Tanque (200 cm)</h2>
+    <div class="tank-wrap">
+      <div class="tank-body">
+        <div class="tank-water" id="tank-water"></div>
+        <div class="threshold-line thr-lshh" title="LSHH 95%"></div>
+        <div class="threshold-line thr-ls"   title="LS 80%"></div>
+        <div class="threshold-line thr-baixo" title="Mín 20%"></div>
+      </div>
+      <div class="tank-scale">
+        <span>200cm</span>
+        <span>↑ LSHH 95%</span>
+        <span>↑ LS 80%</span>
+        <span></span>
+        <span>↑ Mín 20%</span>
+        <span>0 cm</span>
+      </div>
+    </div>
+    <div class="tank-label" id="tank-label">Nível: — cm</div>
+  </div>
+
+  <!-- Sensor + LCD + LED -->
+  <div class="card sensor-card">
+    <h2>Sensor HC-SR04 &amp; Saídas</h2>
+
+    <!-- Slider -->
+    <div class="slider-section">
+      <div class="slider-label">
+        <span>📡 Distância lida pelo sensor</span>
+        <strong id="dist-val">100 cm</strong>
+      </div>
+      <input type="range" id="slider" min="0" max="200" value="100" step="1">
+      <div style="display:flex;justify-content:space-between;margin-top:4px;">
+        <span style="font-size:.75rem;color:var(--muted)">0 cm (cheio)</span>
+        <span style="font-size:.75rem;color:var(--muted)">200 cm (vazio)</span>
+      </div>
+    </div>
+
+    <!-- Status badge -->
+    <div style="text-align:center;margin-bottom:8px;">
+      <span id="status-badge" class="seco">—</span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <label>Nível real</label>
+        <span class="val" id="nivel-cm">— cm</span>
+      </div>
+      <div class="stat-box">
+        <label>Percentual</label>
+        <span class="val" id="nivel-pct">— %</span>
+      </div>
+      <div class="stat-box">
+        <label>Duração eco (µs)</label>
+        <span class="val" id="duracao-us">—</span>
+      </div>
+      <div class="stat-box">
+        <label>Fórmula distância</label>
+        <span class="val" style="font-size:.78rem;color:var(--muted)">(duracao × 0.034) / 2</span>
+      </div>
+    </div>
+
+    <!-- LEDs -->
+    <div class="leds-section">
+      <div class="led-item">
+        <div class="led green" id="led-verde"></div>
+        <span>LED Verde<br>Normal<br>20%–80%</span>
+      </div>
+      <div class="led-item">
+        <div class="led yellow" id="led-amar"></div>
+        <span>LED Amarelo<br>LS – Alarme<br>&gt; 80%</span>
+      </div>
+      <div class="led-item">
+        <div class="led red" id="led-verm"></div>
+        <span>LED Vermelho<br>LSHH – Intertrav.<br>&gt; 95%</span>
+      </div>
+    </div>
+
+    <!-- LCD -->
+    <h2 style="margin-bottom:8px;">Display LCD 16×2</h2>
+    <div class="lcd-display">
+      <span class="lcd-line" id="lcd-line0">Nivel:---.- cm  </span>
+      <span class="lcd-line" id="lcd-line1">Pct:---.-% ---  </span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Tabela de thresholds ─────────────────────────────── -->
+<div class="card table-card">
+  <h2>Tabela de Estados</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Faixa de Nível</th>
+        <th>% do Tanque</th>
+        <th>LED Verde</th>
+        <th>LED Amarelo</th>
+        <th>LED Vermelho</th>
+        <th>Status LCD</th>
+        <th>Significado</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>0 – 39 cm</td>
+        <td>0% – 19,9%</td>
+        <td>⚫ OFF</td><td>⚫ OFF</td><td>⚫ OFF</td>
+        <td>BAIXO</td>
+        <td>Nível crítico baixo</td>
+      </tr>
+      <tr>
+        <td>40 – 160 cm</td>
+        <td>20% – 80%</td>
+        <td><span class="dot" style="background:var(--green)"></span>ON</td>
+        <td>⚫ OFF</td><td>⚫ OFF</td>
+        <td>OK</td>
+        <td>Operação normal</td>
+      </tr>
+      <tr>
+        <td>161 – 190 cm</td>
+        <td>80,5% – 95%</td>
+        <td>⚫ OFF</td>
+        <td><span class="dot" style="background:var(--yellow)"></span>ON</td>
+        <td>⚫ OFF</td>
+        <td>ALARM</td>
+        <td>LS – Alarme de nível alto</td>
+      </tr>
+      <tr>
+        <td>191 – 200 cm</td>
+        <td>95,5% – 100%</td>
+        <td>⚫ OFF</td><td>⚫ OFF</td>
+        <td><span class="dot" style="background:var(--red)"></span>ON</td>
+        <td>LSHH</td>
+        <td>LSHH – Intertravamento de segurança</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ── Reflexão Maker ──────────────────────────────────── -->
+<div class="card reflexao-card">
+  <h2>💡 Reflexão Maker – Por que não confiar apenas no sensor ultrassônico para LSHH?</h2>
+  <p>
+    Em instalações industriais, o <strong>intertravamento de segurança (LSHH)</strong> é a última barreira antes de um acidente grave — transbordo, explosão, dano ao equipamento. Depender exclusivamente de um sensor ultrassônico para essa função representa um risco crítico pelos seguintes motivos:
+  </p>
+  <ul>
+    <li><strong>Ponto único de falha (SPOF):</strong> se o sensor quebra, fica sem alimentação ou com o cabo cortado, o Arduino lê zero (ou timeout), não detecta o nível e o intertravamento <em>nunca</em> é acionado.</li>
+    <li><strong>Interferências e obstruções:</strong> vapores, espumas, condensação ou obstruções físicas no feixe ultrassônico causam leituras erráticas ou bloqueadas.</li>
+    <li><strong>Atraso de resposta:</strong> a leitura por pulso + polling a cada 500 ms pode ser lenta demais para fluidos que enchem rapidamente.</li>
+    <li><strong>Falha no firmware:</strong> um bug no programa do Arduino pode impedir o acionamento mesmo com leitura correta.</li>
+    <li><strong>Requisitos normativos (SIL/IEC 61511):</strong> normas de segurança funcional exigem <em>redundância</em> e <em>diversidade tecnológica</em> — por exemplo, combinar ultrassônico com uma <strong>chave de nível bóia</strong> ou <strong>sensor capacitivo</strong> operando em hardware dedicado (relé de segurança).</li>
+  </ul>
+  <div class="highlight">
+    ⚠️ <strong>Conclusão:</strong> O sensor ultrassônico é excelente para <em>monitoramento contínuo</em>, mas o LSHH deve ser implementado com um <strong>segundo sensor de tecnologia diferente</strong> (ex.: chave de bóia, pressostato) ligado diretamente a um circuito de segurança independente do Arduino, garantindo que uma falha em qualquer componente individual não comprometa a proteção.
+  </div>
+</div>
+
+<footer>Simulador didático – Desafio Prático de Prototipagem &nbsp;|&nbsp; Arduino Uno + HC-SR04 + LCD 16x2</footer>
+
+<script>
+  const slider   = document.getElementById('slider');
+  const distVal  = document.getElementById('dist-val');
+  const nivelCm  = document.getElementById('nivel-cm');
+  const nivelPct = document.getElementById('nivel-pct');
+  const duracaoUs= document.getElementById('duracao-us');
+  const tankWater= document.getElementById('tank-water');
+  const tankLabel= document.getElementById('tank-label');
+  const lcd0     = document.getElementById('lcd-line0');
+  const lcd1     = document.getElementById('lcd-line1');
+  const ledVerde = document.getElementById('led-verde');
+  const ledAmar  = document.getElementById('led-amar');
+  const ledVerm  = document.getElementById('led-verm');
+  const badge    = document.getElementById('status-badge');
+
+  const ALTURA  = 200;  // cm
+  const LIM_MIN = 20;   // %
+  const LIM_LS  = 80;   // %
+  const LIM_LSHH= 95;   // %
+
+  function pad(str, len) {
+    str = String(str);
+    return str.length < len ? str + ' '.repeat(len - str.length) : str.substring(0, len);
+  }
+
+  function update() {
+    // ── Cálculo (espelha o sketch) ──────────────────────────
+    const dist    = parseInt(slider.value);
+    // Física do sensor: duração = (distância × 2) / velocidade_som
+    // v_som = 0.034 cm/µs → duracao = (dist * 2) / 0.034
+    const duracao = Math.round((dist * 2) / 0.034);
+    // Verificação: dist_calculada = (duracao × 0.034) / 2  ✓
+    const nivel   = Math.max(0, Math.min(ALTURA, ALTURA - dist));
+    const pct     = (nivel / ALTURA) * 100;
+
+    // ── Status ─────────────────────────────────────────────
+    let status, badgeClass;
+    if (pct > LIM_LSHH)      { status = 'LSHH '; badgeClass = 'lshh';  }
+    else if (pct > LIM_LS)   { status = 'ALARM'; badgeClass = 'alarm'; }
+    else if (pct >= LIM_MIN) { status = 'OK   '; badgeClass = 'ok';    }
+    else                     { status = 'BAIXO'; badgeClass = 'seco';  }
+
+    // ── LEDs ───────────────────────────────────────────────
+    ledVerde.classList.toggle('on', pct >= LIM_MIN && pct <= LIM_LS);
+    ledAmar.classList.toggle ('on', pct > LIM_LS && pct <= LIM_LSHH);
+    ledVerm.classList.toggle ('on', pct > LIM_LSHH);
+
+    // ── Tanque ─────────────────────────────────────────────
+    tankWater.style.height = pct.toFixed(1) + '%';
+    // Cor da água muda conforme estado
+    if (pct > LIM_LSHH) {
+      tankWater.style.background = 'linear-gradient(to top, rgba(248,81,73,.75), rgba(255,120,100,.9))';
+    } else if (pct > LIM_LS) {
+      tankWater.style.background = 'linear-gradient(to top, rgba(200,170,20,.75), rgba(240,224,48,.9))';
+    } else {
+      tankWater.style.background = 'linear-gradient(to top, rgba(58,160,255,.82), rgba(100,200,255,.92))';
+    }
+
+    // ── LCD ────────────────────────────────────────────────
+    // Linha 0: "Nivel:XXX.X cm  "  (16 chars)
+    const nivelStr = nivel.toFixed(1);
+    const line0 = pad('Nivel:' + nivelStr + 'cm', 16);
+    // Linha 1: "Pct:XX.X% STAT  " (16 chars)
+    const pctStr = pct.toFixed(1);
+    const line1 = pad('Pct:' + pctStr + '% ' + status.trim(), 16);
+
+    lcd0.textContent = line0;
+    lcd1.textContent = line1;
+
+    // ── Badge ──────────────────────────────────────────────
+    badge.textContent  = status.trim();
+    badge.className    = badgeClass;
+
+    // ── Stats ──────────────────────────────────────────────
+    distVal.textContent  = dist + ' cm';
+    nivelCm.textContent  = nivel.toFixed(1) + ' cm';
+    nivelPct.textContent = pct.toFixed(1) + ' %';
+    duracaoUs.textContent = duracao.toLocaleString('pt-BR') + ' µs';
+    tankLabel.textContent = 'Nível: ' + nivel.toFixed(1) + ' cm (' + pct.toFixed(1) + '%)';
+  }
+
+  slider.addEventListener('input', update);
+  update(); // estado inicial
+</script>
+</body>
+</html>
